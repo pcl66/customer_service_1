@@ -1,0 +1,28 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Setting(BaseSettings):
+    # LLM 配置
+    LLM_MODEL: str = "qwen-plus"
+    LLM_BASE_URL: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    LLM_API_KEY: str
+
+    # 电商 API 配置
+    COMMERCE_API_BASE_URL: str = "http://127.0.0.1:18081"
+
+    # 数据库配置
+    DATABASE_URL: str
+
+    # 应用配置
+    APP_HOST: str = "127.0.0.1"
+    APP_PORT: int = 18082
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
+
+settings = Setting()
+
+if __name__ == "__main__":
+    print(settings.APP_HOST)
