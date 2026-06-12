@@ -28,3 +28,7 @@ settings = Setting()
 
 if __name__ == "__main__":
     print(settings.APP_HOST)
+
+    print(Path("/clp/mylink/../foo"))
+    print(Path("/clp/mylink/../foo").resolve())
+    print(Path("/clp/mylink/../foo").absolute())
