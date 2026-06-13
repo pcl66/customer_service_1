@@ -4,8 +4,8 @@ from pydantic import BaseModel, Field
 
 import json
 
-from domain.context import SystemContext, TaskContext
-from domain.messages import BotMessage, MessageObject, MessageType, UserMessage
+from domain.context import SystemContextUnion, TaskContext
+from domain.messages import BotMessage, MessageType, UserMessage
 
 
 class FocusedObject(BaseModel):
@@ -33,7 +33,7 @@ class DialogueState(BaseModel):
     sender_id: str
     active_task: TaskContext | None = None
     paused_tasks: list[TaskContext] = Field(default_factory=list)
-    active_system_task: SystemContext | None = None
+    active_system_task: SystemContextUnion | None = None
     focused_object: FocusedObject | None = None
     sessions: list[Session] = Field(default_factory=list)
     current_session_id: str | None = None
