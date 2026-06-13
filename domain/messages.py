@@ -1,22 +1,22 @@
-from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
+from pydantic import BaseModel, Field
 
-@dataclass
-class MessageObject:
+
+class MessageObject(BaseModel):
     type: str
     id: str
     title: str | None = None
-    attributes: dict[str, Any] = field(default_factory=dict)
+    attributes: dict[str, Any] = Field(default_factory=dict)
 
 
 class MessageType(Enum):
     TEXT = "text"
     OBJECT = "object"
 
-@dataclass
-class UserMessage:
+
+class UserMessage(BaseModel):
     sender_id: str
     type: MessageType
     text: str | None = None
@@ -24,14 +24,12 @@ class UserMessage:
     message_id: str | None = None
 
 
-@dataclass
-class BotMessage:
+class BotMessage(BaseModel):
     text: str | None = None
     object: MessageObject | None = None
 
 
-@dataclass
-class ProcessResult:
+class ProcessResult(BaseModel):
     sender_id: str
     message_id: str
     messages: list[BotMessage]

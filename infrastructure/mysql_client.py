@@ -4,7 +4,6 @@ from sqlalchemy.ext.asyncio.session import AsyncSession
 import asyncio
 from sqlalchemy import Select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from sqlalchemy.orm import Session
 
 from config.app_config import settings
 from models.dialogue_state import DialogueState
