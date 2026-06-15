@@ -75,7 +75,7 @@ async def chat(chat_request: ChatRequest) -> ChatResponse:
     async with mysql_client.session_factory() as session:
         dialogue_state_repository = DialogueStateRepository(session)
         dialogue_service = DialogueService(dialogue_state_repository)
-    process_result = await dialogue_service.process_message(user_message)
+        process_result = await dialogue_service.process_message(user_message)
 
     # 转化为响应消息
     chat_response = _build_chat_response(process_result)

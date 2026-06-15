@@ -1,5 +1,6 @@
 from typing import Any
-
+import time
+import uuid
 from pydantic import BaseModel, Field
 
 import json
@@ -38,6 +39,36 @@ class DialogueState(BaseModel):
     sessions: list[Session] = Field(default_factory=list)
     current_session_id: str | None = None
     pending_turn: Turn | None = None
+
+    # =========== session ===========
+    def get_current_session(self) -> Session | None:
+        for session in self.sessions:
+            if session.session_id == self.current_session_id:
+                return session
+        return None
+    
+    def start_session(self) -> None:
+        now = time.time()
+        session = Session(
+            session_id=str(uuid.uuid4()),
+            started_at=now,
+            last_activity_at=now
+        )
+        self.sessions.append(session)
+        self.current_session_id = session.session_id
+
+    def close_session(self) -> None:
+        if self.get_current_session() is not None:
+            self.get_current_session().closed_at = time.time()
+            self.current_session_id = None
+
+    def reset_running_state(self) -> None:
+        self.active_task = None
+        self.paused_tasks = []
+        self.active_system_task = None
+        self.focused_object = None
+        self.current_session_id = None
+        self.pending_turn = None
 
 
 if __name__ == "__main__":
