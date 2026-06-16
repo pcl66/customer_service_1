@@ -2,6 +2,7 @@ import time
 from domain.messages import BotMessage, MessageType, ProcessResult, UserMessage
 from domain.state import DialogueState
 from knowledge.intents import KNOWLEDGE_INTENTS
+from plan.plan_validator import PlanValidator
 from plan.planner import Planner
 from plan.turn_plan import TurnPlan
 from task.flow.loader import flow_list
@@ -10,11 +11,13 @@ from task.flow.loader import flow_list
 class DialogueEngine:
     def __init__(
         self,
-        planner: Planner
+        planner: Planner,
+        plan_validator: PlanValidator
     ):
         self.planner = planner
+        self.plan_validator = plan_validator
 
-    def process_message(
+    async def process_message(
         self,
         dialogue_state: DialogueState,
         user_message: UserMessage
@@ -26,7 +29,7 @@ class DialogueEngine:
         self._prepare_turn(dialogue_state, user_message)
 
         # 3. 判断 文本 或 focused_object 处理不同情况
-        msgs = self._dispatch_message(dialogue_state, user_message)
+        msgs = await self._dispatch_message(dialogue_state, user_message)
 
         # 4. commit turn
         dialogue_state.commit_turn()
@@ -64,20 +67,20 @@ class DialogueEngine:
     ):
         dialogue_state.start_turn(user_message=user_message)
 
-    def _dispatch_message(
+    async def _dispatch_message(
         self,
         dialogue_state: DialogueState,
         user_message: UserMessage
     ) -> list[BotMessage]:
         # TODO 
         if user_message.type is MessageType.TEXT:
-            msgs = self._handle_text_message(dialogue_state, user_message)
+            msgs = await self._handle_text_message(dialogue_state, user_message)
         else:
             msgs = self._handle_object_message(dialogue_state, user_message)
         return msgs
 
     def _handle_object_message(
-        self,
+        self, 
         dialogue_state: DialogueState,
         user_message: UserMessage
     ) -> list[BotMessage]:
@@ -86,7 +89,7 @@ class DialogueEngine:
         # TODO 2. 校验 Commands 澄清意图
         # TODO 3. 执行 Commands Task 得到 list[BotMessage]
 
-    def _handle_text_message(
+    async def _handle_text_message(
         self,
         dialogue_state: DialogueState,
         user_message: UserMessage
@@ -96,6 +99,7 @@ class DialogueEngine:
         turn_plan: TurnPlan = self.planner.predict_commands(dialogue_state, flow_list, KNOWLEDGE_INTENTS)
 
         # TODO 2. 校验 commands
+        verify_result =self.plan_validator.validate(dialogue_state, turn_plan, flow_list, KNOWLEDGE_INTENTS)
 
         # TODO 3. 澄清意图
 

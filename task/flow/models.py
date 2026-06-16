@@ -29,6 +29,12 @@ class FlowList(BaseModel):
         data['flows'] = [{'id': k, **v} for k, v in flows_raw.items()]
         return data
 
+    def get_flow_by_id(self, flow_id: str) -> Flow | None:
+        for flow in self.flows:
+            if flow.id == flow_id:
+                return flow
+        return None
+
 
 if __name__ == "__main__":
     data = {
