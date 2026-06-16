@@ -10,9 +10,9 @@
             "request": "launch",
             "program": "${file}",
             "cwd": "${workspaceFolder}",
-            // "env": {
-            //     "PYTHONPATH": "${workspaceFolder}"
-            // },
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}"
+            },
             "console": "integratedTerminal",
             "envFile": "${workspaceFolder}/.env"
         }

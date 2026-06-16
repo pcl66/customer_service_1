@@ -1,11 +1,18 @@
 import time
-from domain.messages import ProcessResult, UserMessage
+from domain.messages import BotMessage, MessageType, ProcessResult, UserMessage
 from domain.state import DialogueState
+from knowledge.intents import KNOWLEDGE_INTENTS
+from plan.planner import Planner
+from plan.turn_plan import TurnPlan
+from task.flow.loader import flow_list
 
 
 class DialogueEngine:
-    def __init__(self):
-        pass
+    def __init__(
+        self,
+        planner: Planner
+    ):
+        self.planner = planner
 
     def process_message(
         self,
@@ -14,6 +21,22 @@ class DialogueEngine:
     ) -> ProcessResult:
         # 1. 处理 session
         self._prepare_session(dialogue_state)
+
+        # 2. 处理 turn
+        self._prepare_turn(dialogue_state, user_message)
+
+        # 3. 判断 文本 或 focused_object 处理不同情况
+        msgs = self._dispatch_message(dialogue_state, user_message)
+
+        # 4. commit turn
+        dialogue_state.commit_turn()
+
+        # 5. return
+        return ProcessResult(
+            sender_id=user_message.sender_id,
+            messages_id=user_message.message_id,
+            messages=msgs
+        )
 
     def _prepare_session(self, dialogue_state: DialogueState) -> None:
         current_session = dialogue_state.get_current_session()
@@ -33,3 +56,47 @@ class DialogueEngine:
                 # 如果 session 活动时间在 1 小时以内，则更新活动时间
                 current_session.last_activity_at = now
         return
+
+    def _prepare_turn(
+        self,
+        dialogue_state: DialogueState,
+        user_message: UserMessage
+    ):
+        dialogue_state.start_turn(user_message=user_message)
+
+    def _dispatch_message(
+        self,
+        dialogue_state: DialogueState,
+        user_message: UserMessage
+    ) -> list[BotMessage]:
+        # TODO 
+        if user_message.type is MessageType.TEXT:
+            msgs = self._handle_text_message(dialogue_state, user_message)
+        else:
+            msgs = self._handle_object_message(dialogue_state, user_message)
+        return msgs
+
+    def _handle_object_message(
+        self,
+        dialogue_state: DialogueState,
+        user_message: UserMessage
+    ) -> list[BotMessage]:
+        pass
+        # TODO 1. 解析 object 为 Commands
+        # TODO 2. 校验 Commands 澄清意图
+        # TODO 3. 执行 Commands Task 得到 list[BotMessage]
+
+    def _handle_text_message(
+        self,
+        dialogue_state: DialogueState,
+        user_message: UserMessage
+    ) -> list[BotMessage]:
+        pass
+        # 1. 预测 得到 commands
+        turn_plan: TurnPlan = self.planner.predict_commands(dialogue_state, flow_list, KNOWLEDGE_INTENTS)
+
+        # TODO 2. 校验 commands
+
+        # TODO 3. 澄清意图
+
+        # TODO 4. 执行 commands [ Task / Knowledge / Chitchat ] 得到 list[BotMessage]

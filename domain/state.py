@@ -69,6 +69,21 @@ class DialogueState(BaseModel):
         self.focused_object = None
         self.current_session_id = None
         self.pending_turn = None
+    
+    # =========== turn ===========
+    def start_turn(self, user_message: UserMessage) -> None:
+        turn = Turn(
+            turn_id=str(uuid.uuid4()),
+            user_message=user_message,
+            ai_message=[]
+        )
+        self.pending_turn = turn
+    
+    def commit_turn(self) -> None:
+        current_session = self.get_current_session()
+        if current_session is not None:
+            current_session.turns.append(self.pending_turn)
+            self.pending_turn = None
 
 
 if __name__ == "__main__":

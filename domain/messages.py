@@ -11,7 +11,7 @@ class MessageObject(BaseModel):
     attributes: dict[str, Any] = Field(default_factory=dict)
 
 
-class MessageType(Enum):
+class MessageType(str, Enum):
     TEXT = "text"
     OBJECT = "object"
 

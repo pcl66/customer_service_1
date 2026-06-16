@@ -28,7 +28,10 @@ settings = Setting()
 
 if __name__ == "__main__":
     print(settings.APP_HOST)
-
+    print(settings.DATABASE_URL)
+    # with open(Path(__file__).parents[1].resolve() / '.env', "r", encoding="utf-8") as f:
+    #     result = f.read()
+    #     print(result)
     print(Path("/clp/mylink/../foo"))
     print(Path("/clp/mylink/../foo").resolve())
     print(Path("/clp/mylink/../foo").absolute())
