@@ -1,5 +1,5 @@
 from domain.state import DialogueState
-from task.commands.models import CancelFlowCommand, Command, ResumeFlowCommand, SetSlotsCommand, StartFlowCommand
+from task.commands.models import CancelFlowCommand, Command, CommandUnion, ResumeFlowCommand, SetSlotsCommand, StartFlowCommand
 from task.flow.loader import flow_list
 from task.flow.models import FlowList
 
@@ -7,7 +7,7 @@ from task.flow.models import FlowList
 class CommandProcessor:
     def run(
         self,
-        command_list: list[Command],
+        command_list: list[CommandUnion],
         state: DialogueState,
         flow_list: FlowList
     ):
@@ -16,7 +16,7 @@ class CommandProcessor:
         
     def _apply(
         self,
-        command: Command,
+        command: CommandUnion,
         state: DialogueState,
         flow_list: FlowList
     ):

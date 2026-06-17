@@ -1,6 +1,6 @@
 import json
-from typing import Any
-from pydantic import BaseModel
+from typing import Annotated, Any, Literal, Union
+from pydantic import BaseModel, Field
 
 
 class Command(BaseModel):
@@ -8,15 +8,23 @@ class Command(BaseModel):
 
 class StartFlowCommand(Command):
     flow: str
+    command: Literal["start_flow"]
 
 class SetSlotsCommand(Command):
     slots: dict[str, Any]
+    command: Literal["set_slots"]
 
 class CancelFlowCommand(Command):
-    pass
+    command: Literal["cancel_flow"]
 
 class ResumeFlowCommand(Command):
     flow: str
+    command: Literal["resume_flow"]
+
+CommandUnion = Annotated[
+    Union[StartFlowCommand, SetSlotsCommand, CancelFlowCommand, ResumeFlowCommand],
+    Field(discriminator="command")
+]
 
 COMMAND_NAME_TO_CLASS = {
     "start_flow": StartFlowCommand,
