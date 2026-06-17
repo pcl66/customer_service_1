@@ -1,3 +1,4 @@
+from enum import Enum
 from typing import Annotated, Literal
 from pydantic import BaseModel, Field, field_validator
 
@@ -13,9 +14,15 @@ class SlotValidation(BaseModel):
     condition: str | None = None
     failure_response: ResponseDefinition | None = None
 
+class StepType(str, Enum):
+    START = 'start'
+    COLLECT = 'collect'
+    ACTION = 'action'
+    END = 'end'
+
 class FlowStep(BaseModel):
     id: str
-    type: str
+    type: StepType
     next: list[FlowStepLink] = []
     description: str = ''
 
@@ -38,21 +45,21 @@ class FlowStep(BaseModel):
         return result
 
 class StartFlowStep(FlowStep):
-    type: Literal['start']
+    type: Literal[StepType.START]
 
 class CollectSlotStep(FlowStep):
-    type: Literal['collect']
+    type: Literal[StepType.COLLECT]
     slot_name: str
     response: ResponseDefinition
     validation: SlotValidation | None = None
 
 class ActionStep(FlowStep):
-    type: Literal['action']
+    type: Literal[StepType.ACTION]
     action: str
     args: dict | str = {}
 
 class EndFlowStep(FlowStep):
-    type: Literal['end']
+    type: Literal[StepType.END]
 
 FlowStepUnion = Annotated[
     StartFlowStep | CollectSlotStep | ActionStep | EndFlowStep,

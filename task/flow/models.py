@@ -1,6 +1,6 @@
 from pydantic import BaseModel, model_validator
 
-from task.flow.steps import FlowStep, FlowStepUnion
+from task.flow.steps import FlowStep, FlowStepUnion, StepType
 
 
 class FlowSlot(BaseModel):
@@ -11,10 +11,16 @@ class FlowSlot(BaseModel):
 
 class Flow(BaseModel):
     id: str
-    name: str | None = None
+    name: str = ""
     description: str | None = None
     slots: list[FlowSlot] = []
-    steps: list[FlowStepUnion]
+    steps: list[FlowStepUnion] = []
+
+    def get_start_step(self) -> FlowStepUnion:
+        for step in self.steps:
+            if step.type == StepType.START:
+                return step
+        return self.steps[0]
 
 class FlowList(BaseModel):
     flows: list[Flow] = []
