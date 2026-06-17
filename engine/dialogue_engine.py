@@ -1,4 +1,5 @@
 import time
+import uuid
 from chitchat.chitchat_handler import ChitchatHandler
 from clarify.clarify_responder import ClarifyResponder
 from domain.messages import BotMessage, MessageType, ProcessResult, UserMessage
@@ -43,13 +44,14 @@ class DialogueEngine:
         # 3. 判断 文本 或 focused_object 处理不同情况
         msgs = await self._dispatch_message(dialogue_state, user_message)
 
-        # 4. commit turn
+        # 4. update pending_turn.ai_message and commit turn
+        dialogue_state.set_pending_turn_ai_message(msgs)
         dialogue_state.commit_turn()
 
         # 5. return
         return ProcessResult(
             sender_id=user_message.sender_id,
-            messages_id=user_message.message_id,
+            message_id=user_message.message_id or str(uuid.uuid4()),
             messages=msgs
         )
 
@@ -118,7 +120,7 @@ class DialogueEngine:
 
         # TODO 4. 执行 commands [ Task / Knowledge / Chitchat ] 得到 list[BotMessage]
         if turn_plan.task is not None:
-            msgs = await self.task_handler.execute(dialogue_state, turn_plan.task)
+            msgs = await self.task_handler.execute(dialogue_state, commands=turn_plan.task.commands)
             return msgs
         elif turn_plan.knowledge is not None:
             msgs = await self.knowledge_handler.execute(dialogue_state, turn_plan.knowledge)
