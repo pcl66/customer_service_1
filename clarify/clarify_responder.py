@@ -13,7 +13,7 @@ class ClarifyResponder:
         self,
         dialogue_state: DialogueState,
         reason: ClarifyReason
-    ):
+    ) -> list[BotMessage]:
         clarify_message = self.build_clarify_message(reason, dialogue_state)
         focused_object = dialogue_state.focused_object and dialogue_state.focused_object.model_dump_json()
         history = HistoryBuilder.build(dialogue_state.get_current_session().turns[-10:])

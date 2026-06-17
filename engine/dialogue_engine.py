@@ -1,21 +1,33 @@
 import time
+from chitchat.chitchat_handler import ChitchatHandler
+from clarify.clarify_responder import ClarifyResponder
 from domain.messages import BotMessage, MessageType, ProcessResult, UserMessage
 from domain.state import DialogueState
 from knowledge.intents import KNOWLEDGE_INTENTS
+from knowledge.knowledge_handler import KnowledgeHandler
 from plan.plan_validator import PlanValidator
 from plan.planner import Planner
 from plan.turn_plan import TurnPlan
 from task.flow.loader import flow_list
+from task.flow.task_handler import TaskHandler
 
 
 class DialogueEngine:
     def __init__(
         self,
         planner: Planner,
-        plan_validator: PlanValidator
+        plan_validator: PlanValidator,
+        clarify_responder: ClarifyResponder,
+        task_handler: TaskHandler,
+        knowledge_handler: KnowledgeHandler,
+        chitchat_handler: ChitchatHandler
     ):
         self.planner = planner
         self.plan_validator = plan_validator
+        self.clarify_responder = clarify_responder
+        self.task_handler = task_handler
+        self.knowledge_handler = knowledge_handler
+        self.chitchat_handler = chitchat_handler
 
     async def process_message(
         self,
@@ -72,7 +84,6 @@ class DialogueEngine:
         dialogue_state: DialogueState,
         user_message: UserMessage
     ) -> list[BotMessage]:
-        # TODO 
         if user_message.type is MessageType.TEXT:
             msgs = await self._handle_text_message(dialogue_state, user_message)
         else:
@@ -94,13 +105,24 @@ class DialogueEngine:
         dialogue_state: DialogueState,
         user_message: UserMessage
     ) -> list[BotMessage]:
-        pass
         # 1. 预测 得到 commands
         turn_plan: TurnPlan = self.planner.predict_commands(dialogue_state, flow_list, KNOWLEDGE_INTENTS)
 
-        # TODO 2. 校验 commands
+        # 2. 校验 commands
         verify_result =self.plan_validator.validate(dialogue_state, turn_plan, flow_list, KNOWLEDGE_INTENTS)
 
-        # TODO 3. 澄清意图
+        # 3. 澄清意图
+        if not verify_result.valid:
+            msgs = await self.clarify_responder.respond(dialogue_state, verify_result.reason)
+            return msgs
 
         # TODO 4. 执行 commands [ Task / Knowledge / Chitchat ] 得到 list[BotMessage]
+        if turn_plan.task is not None:
+            msgs = await self.task_handler.execute(dialogue_state, turn_plan.task)
+            return msgs
+        elif turn_plan.knowledge is not None:
+            msgs = await self.knowledge_handler.execute(dialogue_state, turn_plan.knowledge)
+            return msgs
+        elif turn_plan.chitchat is not None:
+            msgs = await self.chitchat_handler.execute(dialogue_state, turn_plan.chitchat)
+            return msgs

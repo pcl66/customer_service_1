@@ -3,6 +3,7 @@ from fastapi import APIRouter
 
 from api.schema import BotMessage, ChatHistoryResponse, ChatRequest, ChatResponse, HistoryMessage
 from domain.messages import MessageObject, MessageType, ProcessResult, UserMessage
+from engine.engine_builder import engine_builder
 from infrastructure.mysql_client import MysqlClient
 from repository.dialogue_state_repository import DialogueStateRepository
 from service.dialogue_service import DialogueService
@@ -74,7 +75,7 @@ async def chat(chat_request: ChatRequest) -> ChatResponse:
     mysql_client = MysqlClient()
     async with mysql_client.session_factory() as session:
         dialogue_state_repository = DialogueStateRepository(session)
-        dialogue_service = DialogueService(dialogue_state_repository)
+        dialogue_service = DialogueService(dialogue_state_repository, engine_builder())
         process_result = await dialogue_service.process_message(user_message)
 
     # 转化为响应消息
