@@ -58,8 +58,9 @@ class DialogueState(BaseModel):
         self.current_session_id = session.session_id
 
     def close_session(self) -> None:
-        if self.get_current_session() is not None:
-            self.get_current_session().closed_at = time.time()
+        current_session = self.get_current_session()
+        if current_session is not None:
+            current_session.closed_at = time.time()
             self.current_session_id = None
 
     def reset_running_state(self) -> None:
@@ -78,12 +79,44 @@ class DialogueState(BaseModel):
             ai_message=[]
         )
         self.pending_turn = turn
+
+    def set_pending_turn_ai_message(self, ai_message: list[BotMessage]) -> None:
+        if self.pending_turn is not None:
+            self.pending_turn.ai_message.extend(ai_message)
     
     def commit_turn(self) -> None:
         current_session = self.get_current_session()
         if current_session is not None:
             current_session.turns.append(self.pending_turn)
             self.pending_turn = None
+
+    # =========== task ===========
+    def clear_active_system_task(self) -> None:
+        self.active_system_task = None
+    
+    def cancel_task(self) -> None:
+        self.active_task = None
+        self.active_system_task = None
+
+    def interrupt_task(self, task: TaskContext) -> None:
+        self.paused_tasks.append(task)
+        self.active_task = None
+
+    def start_new_task(self, task: TaskContext) -> None:
+        self.active_task = task
+    
+    def add_system_task(self, system_task: SystemContextUnion) -> None:
+        self.active_system_task = system_task
+
+    def set_slots(self, slots: dict[str, Any]) -> None:
+        if self.active_task:
+            self.active_task.slots.update(slots)
+
+    def resume_task(self, flow_id: str) -> None:
+        for task in self.paused_tasks:
+            if task.flow_id == flow_id:
+                self.paused_tasks.remove(task)
+                self.active_task = task
 
 
 if __name__ == "__main__":
