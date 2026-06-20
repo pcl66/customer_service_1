@@ -23,10 +23,10 @@ class TaskHandler:
         *,
         commands: list[CommandUnion]
     ) -> list[BotMessage]:
-        # TODO 1. 利用 CommandProcessor 执行 Commands
+        # 1. 利用 CommandProcessor 执行 Commands 操作 state 的 active_task, system_active_task 等内容
         self.command_processor.run(command_list=commands, state=state, flow_list=flow_list)
 
         # TODO 2. FlowExecutor 执行 Flow
-        messages = await self.flow_executor.executor(state, flow_list, self.action_runner)
+        messages = await self.flow_executor.execute(state, flow_list, self.action_runner)
         
         return messages

@@ -95,6 +95,19 @@ class Planner:
     ) -> TurnPlan:
         chain = prompt_template | llm | JsonOutputParser()
         commands_result_dict = await chain.ainvoke(input_json)
+        # TODO
+        commands_result_dict = {
+            "task": {
+                "commands": [
+                    {
+                        "command": "start_flow",
+                        "flow": "onboarding"
+                    }
+                ]
+            },
+            "knowledge": None,
+            "chitchat": None
+        }
         return TurnPlan.model_validate(commands_result_dict)
 
 

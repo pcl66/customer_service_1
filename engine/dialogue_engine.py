@@ -108,7 +108,7 @@ class DialogueEngine:
         user_message: UserMessage
     ) -> list[BotMessage]:
         # 1. 预测 得到 commands
-        turn_plan: TurnPlan = self.planner.predict_commands(dialogue_state, flow_list, KNOWLEDGE_INTENTS)
+        turn_plan: TurnPlan = await self.planner.predict_commands(dialogue_state, flow_list, KNOWLEDGE_INTENTS)
 
         # 2. 校验 commands
         verify_result =self.plan_validator.validate(dialogue_state, turn_plan, flow_list, KNOWLEDGE_INTENTS)
@@ -123,8 +123,10 @@ class DialogueEngine:
             msgs = await self.task_handler.execute(dialogue_state, commands=turn_plan.task.commands)
             return msgs
         elif turn_plan.knowledge is not None:
+            # TODO
             msgs = await self.knowledge_handler.execute(dialogue_state, turn_plan.knowledge)
             return msgs
         elif turn_plan.chitchat is not None:
+            # TODO
             msgs = await self.chitchat_handler.execute(dialogue_state, turn_plan.chitchat)
             return msgs

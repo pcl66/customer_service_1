@@ -4,6 +4,10 @@ from engine.dialogue_engine import DialogueEngine
 from knowledge.knowledge_handler import KnowledgeHandler
 from plan.plan_validator import PlanValidator
 from plan.planner import Planner
+from task.action.builder import build_action_runner
+from task.action.registry import ActionRegistry
+from task.commands.processor import CommandProcessor
+from task.flow.executor import FlowExecutor
 from task.flow.task_handler import TaskHandler
 
 
@@ -12,7 +16,11 @@ def engine_builder() -> DialogueEngine:
         planner=Planner(),
         plan_validator=PlanValidator(),
         clarify_responder=ClarifyResponder(),
-        task_handler=TaskHandler(),
+        task_handler=TaskHandler(
+            command_processor=CommandProcessor(),
+            action_runner=build_action_runner(ActionRegistry()),
+            flow_executor=FlowExecutor(),
+        ),
         knowledge_handler=KnowledgeHandler(),
         chitchat_handler=ChitchatHandler(),
     )

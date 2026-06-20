@@ -30,7 +30,7 @@ class MysqlClient:
 async def query_example_session():
     mysql_client = MysqlClient()
     session_factory = mysql_client.session_factory()
-    async with session_factory() as session:
+    async with  session_factory() as session:
         stmt = Select(DialogueState)
         users = await session.scalars(stmt)
         print(users.all())

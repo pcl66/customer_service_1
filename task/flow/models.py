@@ -21,6 +21,12 @@ class Flow(BaseModel):
             if step.type == StepType.START:
                 return step
         return self.steps[0]
+    
+    def get_step_by_id(self, step_id: str) -> FlowStepUnion | None:
+        for step in self.steps:
+            if step.id == step_id:
+                return step
+        return None
 
 class FlowList(BaseModel):
     flows: list[Flow] = []

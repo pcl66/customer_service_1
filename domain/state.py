@@ -91,6 +91,9 @@ class DialogueState(BaseModel):
             self.pending_turn = None
 
     # =========== task ===========
+    def get_current_task(self) -> SystemContextUnion | TaskContext | None:
+        return self.active_system_task or self.active_task
+
     def clear_active_system_task(self) -> None:
         self.active_system_task = None
     
