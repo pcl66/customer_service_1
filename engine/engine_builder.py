@@ -1,4 +1,5 @@
 from chitchat.chitchat_handler import ChitchatHandler
+from chitchat.chitchat_responder import ChitchatResponder
 from clarify.clarify_responder import ClarifyResponder
 from engine.dialogue_engine import DialogueEngine
 from knowledge.knowledge_handler import KnowledgeHandler
@@ -22,5 +23,5 @@ def engine_builder() -> DialogueEngine:
             flow_executor=FlowExecutor(),
         ),
         knowledge_handler=KnowledgeHandler(),
-        chitchat_handler=ChitchatHandler(),
+        chitchat_handler=ChitchatHandler(ChitchatResponder()),
     )

@@ -128,5 +128,5 @@ class DialogueEngine:
             return msgs
         elif turn_plan.chitchat is not None:
             # TODO
-            msgs = await self.chitchat_handler.execute(dialogue_state, turn_plan.chitchat)
+            msgs = await self.chitchat_handler.execute(dialogue_state)
             return msgs
