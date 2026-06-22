@@ -1,11 +1,11 @@
 import uuid
-from fastapi import APIRouter
+from typing import Annotated
 
+from fastapi import APIRouter, Depends
+
+from api.dependencies import get_dialogue_service
 from api.schema import BotMessage, ChatHistoryResponse, ChatRequest, ChatResponse, HistoryMessage
 from domain.messages import MessageObject, MessageType, ProcessResult, UserMessage
-from engine.engine_builder import engine_builder
-from infrastructure.mysql_client import MysqlClient
-from repository.dialogue_state_repository import DialogueStateRepository
 from service.dialogue_service import DialogueService
 
 
@@ -67,17 +67,15 @@ def _build_chat_response(process_result: ProcessResult) -> ChatResponse:
 
 
 @chat_router.post("/api/chat")
-async def chat(chat_request: ChatRequest) -> ChatResponse:
+async def chat(
+    chat_request: ChatRequest,
+    dialogue_service: Annotated[DialogueService, Depends(get_dialogue_service)],
+) -> ChatResponse:
     # 转化为用户消息
     user_message = _build_user_message(chat_request)
 
     # 处理用户消息
-    mysql_client = MysqlClient()
-    session_factory = mysql_client.session_factory()
-    async with session_factory() as session:
-        dialogue_state_repository = DialogueStateRepository(session)
-        dialogue_service = DialogueService(dialogue_state_repository, engine_builder())
-        process_result = await dialogue_service.process_message(user_message)
+    process_result = await dialogue_service.process_message(user_message)
 
     # 转化为响应消息
     chat_response = _build_chat_response(process_result)
