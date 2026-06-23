@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends
 from api.dependencies import get_dialogue_service
 from api.schema import BotMessage, ChatHistoryResponse, ChatRequest, ChatResponse, HistoryMessage
 from domain.messages import MessageObject, MessageType, ProcessResult, UserMessage
+from api.schema import MessageObject as MessageObjectApi
 from service.dialogue_service import DialogueService
 
 
@@ -55,7 +56,7 @@ def _build_chat_response(process_result: ProcessResult) -> ChatResponse:
         messages=[
             BotMessage(
                 text=message.text,
-                object=MessageObject(
+                object=MessageObjectApi(
                     id=message.object.id,
                     type=message.object.type,
                     title=message.object.title,
@@ -85,11 +86,35 @@ async def chat(
 
 
 @chat_router.get("/api/chat/history")
-def chat_history(sender_id: str) -> ChatHistoryResponse:
+async def chat_history(
+    sender_id: str,
+    dialogue_service: Annotated[DialogueService, Depends(get_dialogue_service)]
+) -> ChatHistoryResponse:
+    dialogue_state = await dialogue_service.load_history(sender_id)
+    messages: list[HistoryMessage] = []
+    sessions = dialogue_state.sessions
+    for session in sessions:
+        turns = session.turns
+        for turn in turns:
+            user_message = turn.user_message
+            if user_message:
+                messages.append(
+                    HistoryMessage(
+                        role="user",
+                        text=user_message.text,
+                        object=MessageObjectApi.model_validate(user_message.object.model_dump()) if user_message.object else None
+                    )
+                )
+            bot_messages = turn.bot_messages
+            for bot_message in bot_messages:
+                messages.append(
+                    HistoryMessage(
+                        role="bot",
+                        text=bot_message.text,
+                        object=MessageObjectApi.model_validate(bot_message.object.model_dump()) if bot_message.object else None
+                    )
+                )
     return ChatHistoryResponse(
         sender_id=sender_id,
-        messages=[
-            HistoryMessage(role="user", text="你好"),
-            HistoryMessage(role="bot", text="我不好")
-        ]
+        messages=messages
     )

@@ -1,4 +1,4 @@
-from domain.messages import ProcessResult, UserMessage
+from domain.messages import BotMessage, ProcessResult, UserMessage
 from domain.state import DialogueState
 from engine.dialogue_engine import DialogueEngine
 from repository.dialogue_state_repository import DialogueStateRepository
@@ -33,3 +33,8 @@ class DialogueService:
 
         # 4. 返回处理结果 ProcessResult
         return process_result
+    
+    async def load_history(self, sender_id: str) -> DialogueState:
+        # 1. dialogue_state_repository 根据 sender_id 获取历史消息
+        dialogue_state: DialogueState = await self.dialogue_state_repository.load_state(sender_id)
+        return dialogue_state

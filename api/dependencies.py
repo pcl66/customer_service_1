@@ -12,7 +12,8 @@ async def get_db_session(request: Request):
     """提供一个异步数据库 session，请求结束后自动关闭。"""
     session_factory = request.app.state.session_factory
     async with session_factory() as session:
-        yield session
+        async with session.begin():
+            yield session
 
 
 def get_dialogue_engine(request: Request) -> DialogueEngine:
