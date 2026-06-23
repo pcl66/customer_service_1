@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 import json
 
 from domain.context import SystemContextUnion, TaskContext
-from domain.messages import BotMessage, MessageType, UserMessage
+from domain.messages import BotMessage, MessageObject, MessageType, UserMessage
 
 
 class FocusedObject(BaseModel):
@@ -19,7 +19,7 @@ class FocusedObject(BaseModel):
 class Turn(BaseModel):
     turn_id: str
     user_message: UserMessage
-    ai_message: list[BotMessage] = Field(default_factory=list)
+    bot_messages: list[BotMessage] = Field(default_factory=list)
 
 
 class Session(BaseModel):
@@ -39,6 +39,9 @@ class DialogueState(BaseModel):
     sessions: list[Session] = Field(default_factory=list)
     current_session_id: str | None = None
     pending_turn: Turn | None = None
+
+    def set_focused_object(self, focused_object: FocusedObject) -> None:
+        self.focused_object = focused_object
 
     # =========== session ===========
     def get_current_session(self) -> Session | None:
@@ -76,17 +79,17 @@ class DialogueState(BaseModel):
         turn = Turn(
             turn_id=str(uuid.uuid4()),
             user_message=user_message,
-            ai_message=[]
+            bot_messages=[]
         )
         self.pending_turn = turn
 
-    def set_pending_turn_ai_message(self, ai_message: list[BotMessage]) -> None:
+    def set_pending_turn_bot_messages(self, bot_messages: list[BotMessage]) -> None:
         if self.pending_turn is not None:
-            self.pending_turn.ai_message.extend(ai_message)
+            self.pending_turn.bot_messages.extend(bot_messages)
     
     def commit_turn(self) -> None:
         current_session = self.get_current_session()
-        if current_session is not None:
+        if current_session is not None and self.pending_turn is not None:
             current_session.turns.append(self.pending_turn)
             self.pending_turn = None
 
@@ -141,7 +144,7 @@ if __name__ == "__main__":
                             type=MessageType.TEXT,
                             text="我想买 iPhone",
                         ),
-                        ai_message=[
+                        bot_messages=[
                             BotMessage(text="好的，您想买哪一款？"),
                         ],
                     )

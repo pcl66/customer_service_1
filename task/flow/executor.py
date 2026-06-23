@@ -1,6 +1,6 @@
 import asyncio
 from keyword import kwlist
-from domain.context import TaskContext
+from domain.context import CollectedSystemContext, TaskContext
 from domain.messages import BotMessage
 from domain.state import DialogueState
 from task.action.base import ActionResult
@@ -46,8 +46,8 @@ class FlowExecutor:
                 if isinstance(step, StartFlowStep):
                     action_call = self._run_start_step(step, state)
                 # TODO
-                # elif isinstance(step, CollectSlotStep):
-                #     self._run_collect_slot_step()
+                elif isinstance(step, CollectSlotStep):
+                    self._run_collect_slot_step(step, state)
                 elif isinstance(step, ActionStep):
                     action_call = self._run_action_step(step, state)
                 elif isinstance(step, EndFlowStep):
@@ -58,18 +58,49 @@ class FlowExecutor:
     def _run_start_step(self, step: StartFlowStep, state: DialogueState) -> None:
         # 更新active_task.step_id
         next_step_id = step.next[0].target
-        state.active_task.step_id = next_step_id
+        state.get_current_task().step_id = next_step_id
         return None
 
     def _run_action_step(self, step: ActionStep, state: DialogueState):
         next_step_id = step.next[0].target
-        state.active_task.step_id = next_step_id
+        state.get_current_task().step_id = next_step_id
         if isinstance(step.args, str):
-            # TODO
-            action_kwargs = {"text": "test"}
+            # TODO 兼容 str 类型的 args
+            attr_name = step.args.split(".")[1]
+            attr_value = getattr(state.active_system_task, attr_name)
+            action_kwargs = attr_value
         else:
             action_kwargs = step.args
         return ActionCall(action_name=step.action, action_kwargs=action_kwargs) 
+    
+    def _run_collect_slot_step(
+        self,
+        step: CollectSlotStep,
+        state: DialogueState
+    ):
+        # todo 简化版
+        # 1. 根据 focused_obj 自动填槽
+        self._fill_slots_from_focused_object(step, state)
+        # 2. 如果槽位已填，则直接推进
+        if state.get_current_task().slots.get(step.slot_name) is not None:
+            # 3. 更新 step_id
+            next_step_id = step.next[0].target
+            state.get_current_task().step_id = next_step_id
+            return None
+        else:
+            # 4. 激活 系统收集 flow
+            system_collect_flow = flow_list.get_flow_by_id("system_collect_information")
+            if system_collect_flow is None:
+                raise ValueError("system collect flow not found")
+            state.add_system_task(
+                CollectedSystemContext(
+                    flow_id="system_collect_information",
+                    step_id=system_collect_flow.get_start_step().id,
+                    slot_name=step.slot_name,
+                    response={"text": step.response.text or ""}
+                )
+            )
+            return None
 
     def _run_end_step(self, state: DialogueState) -> None:
         if state.active_system_task:
@@ -77,6 +108,16 @@ class FlowExecutor:
         else:
             state.active_task = None
         return None
+    
+    def _fill_slots_from_focused_object(self, step: CollectSlotStep, state: DialogueState):
+        """根据 focused_object 填充 订单号或商品 ID 槽位
+        """
+        if state.focused_object is None:
+            return
+        if step.slot_name == "order_number" and state.focused_object.type == "order":
+            state.set_slots({"order_number": state.focused_object.id})
+        elif step.slot_name == "product_id" and state.focused_object.type == "product":
+            state.set_slots({"product_id": state.focused_object.id})
 
 
 if __name__ == "__main__":

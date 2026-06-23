@@ -3,13 +3,17 @@ import uuid
 from chitchat.chitchat_handler import ChitchatHandler
 from clarify.clarify_responder import ClarifyResponder
 from domain.messages import BotMessage, MessageType, ProcessResult, UserMessage
-from domain.state import DialogueState
+from domain.state import DialogueState, FocusedObject
 from knowledge.intents import KNOWLEDGE_INTENTS
 from knowledge.knowledge_handler import KnowledgeHandler
+from plan.clarify import ClarifyReason
 from plan.plan_validator import PlanValidator
 from plan.planner import Planner
 from plan.turn_plan import TurnPlan
+from task.commands.models import CommandUnion, SetSlotsCommand
 from task.flow.loader import flow_list
+from task.flow.models import FlowList
+from task.flow.steps import CollectSlotStep
 from task.flow.task_handler import TaskHandler
 
 
@@ -44,8 +48,8 @@ class DialogueEngine:
         # 3. 判断 文本 或 focused_object 处理不同情况
         msgs = await self._dispatch_message(dialogue_state, user_message)
 
-        # 4. update pending_turn.ai_message and commit turn
-        dialogue_state.set_pending_turn_ai_message(msgs)
+        # 4. update pending_turn.bot_messages and commit turn
+        dialogue_state.set_pending_turn_bot_messages(msgs)
         dialogue_state.commit_turn()
 
         # 5. return
@@ -89,18 +93,82 @@ class DialogueEngine:
         if user_message.type is MessageType.TEXT:
             msgs = await self._handle_text_message(dialogue_state, user_message)
         else:
-            msgs = self._handle_object_message(dialogue_state, user_message)
+            msgs = await self._handle_object_message(dialogue_state, user_message)
         return msgs
 
-    def _handle_object_message(
+    async def _handle_object_message(
         self, 
         dialogue_state: DialogueState,
         user_message: UserMessage
     ) -> list[BotMessage]:
-        pass
+        if user_message.object is not None:
+            dialogue_state.set_focused_object(
+        FocusedObject.model_validate(user_message.object.model_dump())
+    )
+        else:
+            return []
         # TODO 1. 解析 object 为 Commands
-        # TODO 2. 校验 Commands 澄清意图
-        # TODO 3. 执行 Commands Task 得到 list[BotMessage]
+        commands = self._resolve_obj_2_commands(dialogue_state, user_message, flow_list)
+        if commands:
+            msgs = await self.task_handler.execute(dialogue_state, commands=commands)
+        elif dialogue_state.get_current_task() is not None:
+            msgs = await self.task_handler.execute(dialogue_state, commands=[])
+        else:
+            msgs = await self.clarify_responder.respond(dialogue_state, ClarifyReason.OBJECT_REQUIRES_INTENT)
+        return msgs
+
+    def _resolve_obj_2_commands(
+        self,
+        dialogue_state: DialogueState,
+        user_message: UserMessage,
+        flow_list: FlowList
+    ) -> list[CommandUnion]:
+        obj = user_message.object
+        if obj is None:
+            return []
+        object_type = obj.type
+        if object_type == "order":
+            if self._flow_has_unfilled_collect_slot(dialogue_state, flow_list, "order_number"):
+                return [SetSlotsCommand(command="set_slots", slots={"order_number": obj.id})]
+
+            return []
+
+        # 3. 判读对象的类型
+        if object_type == "product":
+            if self._flow_has_unfilled_collect_slot(dialogue_state, flow_list, "product_id"):
+                return [SetSlotsCommand(command="set_slots", slots={"product_id": obj.id})]
+            return []
+
+        return []
+
+    def _flow_has_unfilled_collect_slot(
+        self, state: DialogueState,
+        flows: FlowList,
+        slot_name: str
+    ) -> bool:
+
+        # 1. 获取活跃任务
+        active_task = state.active_task
+
+        # 2. 是否存在活跃任务-----(澄清)
+        if active_task is None:
+            return False
+
+        # 3. 从活跃任务中获取流程
+        flow_id = active_task.flow_id
+        flow = flows.get_flow_by_id(flow_id)
+        if flow is None:
+            return False
+
+        # 4. 判断该流程中的上下文当前槽位是否已经填过
+        if active_task.slots.get(slot_name):
+            return False
+
+        for step in flow.steps:
+            if isinstance(step, CollectSlotStep) and step.slot_name == slot_name:
+                return True
+
+        return False
 
     async def _handle_text_message(
         self,
@@ -120,13 +188,15 @@ class DialogueEngine:
 
         # TODO 4. 执行 commands [ Task / Knowledge / Chitchat ] 得到 list[BotMessage]
         if turn_plan.task is not None:
+            print("进入任务执行轨道")
             msgs = await self.task_handler.execute(dialogue_state, commands=turn_plan.task.commands)
             return msgs
         elif turn_plan.knowledge is not None:
             # TODO
+            print("进入知识库检索轨道")
             msgs = await self.knowledge_handler.execute(dialogue_state, turn_plan.knowledge)
             return msgs
         elif turn_plan.chitchat is not None:
-            # TODO
+            print("进入闲聊轨道")
             msgs = await self.chitchat_handler.execute(dialogue_state)
             return msgs

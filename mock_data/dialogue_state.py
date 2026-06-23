@@ -53,7 +53,7 @@ mock_dialogue_state = DialogueState(
                         text="帮我查一下物流",
                         message_id="msg_001",
                     ),
-                    ai_message=[
+                    bot_messages=[
                         BotMessage(text="好的，请告诉我你的订单号。"),
                     ],
                 ),
@@ -74,7 +74,7 @@ mock_dialogue_state = DialogueState(
                         object=_order_object,
                         message_id="msg_002",
                     ),
-                    ai_message=[
+                    bot_messages=[
                         BotMessage(
                             text="收到，正在查询订单 ORD-20240601-88812 的物流情况……",
                             object=_order_object,
@@ -89,7 +89,7 @@ mock_dialogue_state = DialogueState(
                         text="等等，我要申请退款",
                         message_id="msg_003",
                     ),
-                    ai_message=[
+                    bot_messages=[
                         BotMessage(
                             text="好的，我们先把物流查询放一放，开始帮你处理退款申请。已知你的订单号是 ORD-20240601-88812，请简单说一下退款原因。",
                             object=_order_object,
@@ -109,6 +109,6 @@ mock_dialogue_state = DialogueState(
             text="商品质量有问题，收到时屏幕已经有划痕",
             message_id="msg_004",
         ),
-        ai_message=[],
+        bot_messages=[],
     ),
 )

@@ -23,7 +23,7 @@ class HistoryBuilder:
             user_message = turn.user_message
             parsed_user_message = HistoryBuilder.render_user_message(user_message)
             history.append(parsed_user_message)
-            bot_messages = turn.ai_message
+            bot_messages = turn.bot_messages
             parsed_bot_messages = HistoryBuilder.render_bot_message(bot_messages)
             history.append(parsed_bot_messages)
         return "\n".join(history)
