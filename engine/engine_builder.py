@@ -2,7 +2,7 @@ from chitchat.chitchat_handler import ChitchatHandler
 from chitchat.chitchat_responder import ChitchatResponder
 from clarify.clarify_responder import ClarifyResponder
 from engine.dialogue_engine import DialogueEngine
-from knowledge.knowledge_handler import KnowledgeHandler
+from knowledge.knowledge_handler import KnowledgeHandler, build_knowledge_handler
 from plan.plan_validator import PlanValidator
 from plan.planner import Planner
 from task.action.builder import build_action_runner
@@ -22,6 +22,6 @@ def engine_builder() -> DialogueEngine:
             action_runner=build_action_runner(ActionRegistry()),
             flow_executor=FlowExecutor(),
         ),
-        knowledge_handler=KnowledgeHandler(),
+        knowledge_handler=build_knowledge_handler(),
         chitchat_handler=ChitchatHandler(ChitchatResponder()),
     )

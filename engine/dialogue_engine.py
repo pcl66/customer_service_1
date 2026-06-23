@@ -194,7 +194,7 @@ class DialogueEngine:
         elif turn_plan.knowledge is not None:
             # TODO
             print("进入知识库检索轨道")
-            msgs = await self.knowledge_handler.execute(dialogue_state, turn_plan.knowledge)
+            msgs = await self.knowledge_handler.execute(dialogue_state, turn_plan.knowledge.intents)
             return msgs
         elif turn_plan.chitchat is not None:
             print("进入闲聊轨道")
