@@ -2,7 +2,7 @@ from enum import Enum
 from typing import Annotated, Literal
 from pydantic import BaseModel, Field, field_validator
 
-from task.flow.links import FlowStepLink, StaticLink, ConditionalLink, FallbackLink
+from task.flow.links import FlowStepLinkUnion, StaticLink, ConditionalLink, FallbackLink
 
 
 class ResponseDefinition(BaseModel):
@@ -23,12 +23,12 @@ class StepType(str, Enum):
 class FlowStep(BaseModel):
     id: str
     type: StepType
-    next: list[FlowStepLink] = []
+    next: list[FlowStepLinkUnion] = []
     description: str = ''
 
     @field_validator('next', mode='before')
     @classmethod
-    def normalize_next(cls, v) -> list[FlowStepLink]:
+    def normalize_next(cls, v) -> list[FlowStepLinkUnion]:
         if not v:
             return []
         if isinstance(v, str):
