@@ -166,11 +166,11 @@ flows:
           - else: missing_product_context
 
       - id: missing_product_context
-        type: action
-        action: action_response
-        args:
+        type: collect
+        slot_name: product_id
+        response:
           text: "请先选择一个商品，再继续咨询。"
-        next: end
+        next: respond
 
       - id: respond
         type: action
@@ -199,3 +199,23 @@ flows:
       - id: end
         type: end
         next: []
+
+  ceo_channel:
+    name: ceo通道
+    description: 请求 ceo 处理问题
+    steps:
+      - id: start
+        type: start
+        next: r
+      
+      - id: r
+        type: action
+        action: action_response
+        args:
+          text: "好的，请 ceo 来帮忙处理"
+        next: end
+      
+      - id: end
+        type: end
+        next: []
+
