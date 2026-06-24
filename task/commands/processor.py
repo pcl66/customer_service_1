@@ -1,9 +1,13 @@
+import logging
+
 from domain.context import CanceledSystemContext, InterruptedSystemContext, ResumedSystemContext, StartedSystemContext, TaskContext
 from domain.state import DialogueState
 from task.commands.models import CancelFlowCommand, Command, CommandUnion, ResumeFlowCommand, SetSlotsCommand, StartFlowCommand
 from task.flow.loader import flow_list
 from task.flow.models import FlowList
 from task.flow.steps import StepType
+
+logger = logging.getLogger(__name__)
 
 
 class CommandProcessor:
@@ -15,6 +19,12 @@ class CommandProcessor:
     ):
         for command in command_list:
             self._apply(command, state, flow_list)
+        
+        logger.info("本次执行的活跃任务和系统活跃任务设置完毕")
+        if state.active_task:
+            logger.info("本次执行的活跃任务: %s", state.active_task.model_dump())
+        if state.active_system_task:
+            logger.info("本次执行的系统活跃任务: %s", state.active_system_task.model_dump())
         
     def _apply(
         self,

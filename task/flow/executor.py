@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from keyword import kwlist
 from domain.context import CollectedSystemContext, TaskContext
 from domain.messages import BotMessage
@@ -7,9 +8,12 @@ from task.action.base import ActionResult
 from task.action.builder import build_action_runner
 from task.action.registry import ActionRegistry
 from task.action.runner import ActionCall, ActionRunner
+from task.flow.links import ConditionalLink, FallbackLink, StaticLink
 from task.flow.loader import flow_list
 from task.flow.models import FlowList
 from task.flow.steps import ActionStep, CollectSlotStep, EndFlowStep, FlowStepUnion, StartFlowStep
+
+logger = logging.getLogger(__name__)
 
 
 class FlowExecutor:
@@ -20,16 +24,22 @@ class FlowExecutor:
         action_runner: ActionRunner
     ) -> list[BotMessage]:
         final_messages: list[BotMessage] = []
+        logger.info("开始执行steps, 推进流程")
         while True:
             action_call: ActionCall = self._advance_step(state, flow_list)
-
+            logger.info("推进流程后, 得到的 action_call: %s", action_call.model_dump())
+            
             if action_call.action_name == "action_listen":
+                logger.info("推进流程后, 得到的 action_call 为 action_listen, 结束流程")
                 break
             else:
+                logger.info("开始执行 action")
                 action_result: ActionResult = await action_runner.run(action_call, state)
                 state.set_slots(action_result.slot_updates)
+                logger.info("执行 action 后, 得到的 slot_updates: %s", action_result.slot_updates)
                 final_messages.extend(action_result.messages)
-
+                logger.info("执行 action 后, 得到的 messages: %s", action_result.messages)
+        logger.info("执行流程结束, 得到的 messages: %s", final_messages)
         return final_messages
 
     def _advance_step(self, state: DialogueState, flow_list: FlowList) -> ActionCall:
@@ -56,14 +66,13 @@ class FlowExecutor:
                     return action_call
 
     def _run_start_step(self, step: StartFlowStep, state: DialogueState) -> None:
-        # 更新active_task.step_id
-        next_step_id = step.next[0].target
-        state.get_current_task().step_id = next_step_id
+        # 更新active_task.step_id 移动到下一个步骤
+        self._move_to_next_step(state, step)
         return None
 
     def _run_action_step(self, step: ActionStep, state: DialogueState):
-        next_step_id = step.next[0].target
-        state.get_current_task().step_id = next_step_id
+        # 更新active_task.step_id 移动到下一个步骤
+        self._move_to_next_step(state, step)
         if isinstance(step.args, str):
             # TODO 兼容 str 类型的 args
             attr_name = step.args.split(".")[1]
@@ -72,7 +81,7 @@ class FlowExecutor:
         else:
             action_kwargs = step.args
         return ActionCall(action_name=step.action, action_kwargs=action_kwargs) 
-    
+
     def _run_collect_slot_step(
         self,
         step: CollectSlotStep,
@@ -83,9 +92,8 @@ class FlowExecutor:
         self._fill_slots_from_focused_object(step, state)
         # 2. 如果槽位已填，则直接推进
         if state.get_current_task().slots.get(step.slot_name) is not None:
-            # 3. 更新 step_id
-            next_step_id = step.next[0].target
-            state.get_current_task().step_id = next_step_id
+            # 3. 更新 step_id 移动到下一个步骤
+            self._move_to_next_step(state, step)
             return None
         else:
             # 4. 激活 系统收集 flow
@@ -118,6 +126,52 @@ class FlowExecutor:
             state.set_slots({"order_number": state.focused_object.id})
         elif step.slot_name == "product_id" and state.focused_object.type == "product":
             state.set_slots({"product_id": state.focused_object.id})
+
+    def _move_to_next_step(
+        self,
+        state: DialogueState,
+        step: FlowStepUnion,
+    ):
+        # next_step_id = step.next[0].target
+        # state.get_current_task().step_id = next_step_id
+        next_step_id = self._resolve_next_step_id(state, step)
+        if next_step_id:
+            state.get_current_task().step_id = next_step_id
+        return None
+    
+    def _resolve_next_step_id(
+        self,
+        state: DialogueState,
+        step: FlowStepUnion,
+    ) -> str | None:
+        fallback_target: str | None = ""
+        for link in step.next:
+            if isinstance(link, ConditionalLink):
+                if self._eval_condition(link.condition, state):
+                    return link.target
+            elif isinstance(link, StaticLink):
+                return link.target
+            elif isinstance(link, FallbackLink):
+                fallback_target = link.target
+        if fallback_target:
+            return fallback_target
+    
+    def _eval_condition(
+        self,
+        condition: str,
+        state: DialogueState
+    ) -> bool:
+        slots_dict = state.active_task.slots if state.active_task else {}
+        context_dict = state.active_system_task.model_dump() if state.active_system_task else {}
+        res = eval(
+            condition,
+            {},
+            {
+                "slots": slots_dict,
+                "context": context_dict
+            }
+        )
+        return res
 
 
 if __name__ == "__main__":

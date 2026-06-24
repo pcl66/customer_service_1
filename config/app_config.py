@@ -18,6 +18,10 @@ class Setting(BaseSettings):
     APP_HOST: str = "127.0.0.1"
     APP_PORT: int = 18082
 
+    # 日志配置
+    LOG_LEVEL: str = "INFO"
+    LOG_DIR: str = "logs"
+
     model_config = SettingsConfigDict(
         env_file=Path(__file__).parents[1] / ".env",
         env_file_encoding="utf-8",

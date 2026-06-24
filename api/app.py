@@ -3,8 +3,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from api.routers.chat_router import chat_router
+from config.app_config import settings
 from engine.engine_builder import engine_builder
+from infrastructure.logging_config import setup_logging
 from infrastructure.mysql_client import MysqlClient
+
+setup_logging(settings.LOG_LEVEL, settings.LOG_DIR)
 
 
 @asynccontextmanager

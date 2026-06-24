@@ -1,9 +1,16 @@
+import logging
 import time
 import uuid
 from chitchat.chitchat_handler import ChitchatHandler
 from clarify.clarify_responder import ClarifyResponder
 from domain.messages import BotMessage, MessageType, ProcessResult, UserMessage
 from domain.state import DialogueState, FocusedObject
+from infrastructure.logging_config import (
+    bind_turn_context,
+    clear_turn_context,
+    log_turn_end,
+    log_turn_start,
+)
 from knowledge.intents import KNOWLEDGE_INTENTS
 from knowledge.knowledge_handler import KnowledgeHandler
 from plan.clarify import ClarifyReason
@@ -15,6 +22,8 @@ from task.flow.loader import flow_list
 from task.flow.models import FlowList
 from task.flow.steps import CollectSlotStep
 from task.flow.task_handler import TaskHandler
+
+logger = logging.getLogger(__name__)
 
 
 class DialogueEngine:
@@ -45,19 +54,33 @@ class DialogueEngine:
         # 2. 处理 turn
         self._prepare_turn(dialogue_state, user_message)
 
-        # 3. 判断 文本 或 focused_object 处理不同情况
-        msgs = await self._dispatch_message(dialogue_state, user_message)
-
-        # 4. update pending_turn.bot_messages and commit turn
-        dialogue_state.set_pending_turn_bot_messages(msgs)
-        dialogue_state.commit_turn()
-
-        # 5. return
-        return ProcessResult(
+        turn_id = dialogue_state.pending_turn.turn_id
+        bind_turn_context(turn_id=turn_id, sender_id=user_message.sender_id)
+        log_turn_start(
+            logger,
+            turn_id=turn_id,
             sender_id=user_message.sender_id,
-            message_id=user_message.message_id or str(uuid.uuid4()),
-            messages=msgs
+            user_message=user_message,
         )
+
+        try:
+            # 3. 判断 文本 或 focused_object 处理不同情况
+            msgs = await self._dispatch_message(dialogue_state, user_message)
+
+            # 4. update pending_turn.bot_messages and commit turn
+            dialogue_state.set_pending_turn_bot_messages(msgs)
+            dialogue_state.commit_turn()
+
+            log_turn_end(logger, turn_id=turn_id, bot_messages=msgs)
+
+            # 5. return
+            return ProcessResult(
+                sender_id=user_message.sender_id,
+                message_id=user_message.message_id or str(uuid.uuid4()),
+                messages=msgs
+            )
+        finally:
+            clear_turn_context()
 
     def _prepare_session(self, dialogue_state: DialogueState) -> None:
         current_session = dialogue_state.get_current_session()
@@ -91,8 +114,10 @@ class DialogueEngine:
         user_message: UserMessage
     ) -> list[BotMessage]:
         if user_message.type is MessageType.TEXT:
+            logger.info("用户输入了文本")
             msgs = await self._handle_text_message(dialogue_state, user_message)
         else:
+            logger.info("用户点击了卡片")
             msgs = await self._handle_object_message(dialogue_state, user_message)
         return msgs
 
@@ -103,8 +128,8 @@ class DialogueEngine:
     ) -> list[BotMessage]:
         if user_message.object is not None:
             dialogue_state.set_focused_object(
-        FocusedObject.model_validate(user_message.object.model_dump())
-    )
+                FocusedObject.model_validate(user_message.object.model_dump())
+            )
         else:
             return []
         # TODO 1. 解析 object 为 Commands
@@ -177,26 +202,28 @@ class DialogueEngine:
     ) -> list[BotMessage]:
         # 1. 预测 得到 commands
         turn_plan: TurnPlan = await self.planner.predict_commands(dialogue_state, flow_list, KNOWLEDGE_INTENTS)
+        logger.info("预测的 commands: %s", turn_plan.model_dump())
 
         # 2. 校验 commands
         verify_result =self.plan_validator.validate(dialogue_state, turn_plan, flow_list, KNOWLEDGE_INTENTS)
-
+        logger.info("校验结果: %s", verify_result.model_dump())
         # 3. 澄清意图
         if not verify_result.valid:
+            logger.info("进入澄清流程")
             msgs = await self.clarify_responder.respond(dialogue_state, verify_result.reason)
             return msgs
 
         # TODO 4. 执行 commands [ Task / Knowledge / Chitchat ] 得到 list[BotMessage]
         if turn_plan.task is not None:
-            print("进入任务执行轨道")
+            logger.info("进入任务执行轨道")
             msgs = await self.task_handler.execute(dialogue_state, commands=turn_plan.task.commands)
             return msgs
         elif turn_plan.knowledge is not None:
             # TODO
-            print("进入知识库检索轨道")
+            logger.info("进入知识库检索轨道")
             msgs = await self.knowledge_handler.execute(dialogue_state, turn_plan.knowledge.intents)
             return msgs
         elif turn_plan.chitchat is not None:
-            print("进入闲聊轨道")
+            logger.info("进入闲聊轨道")
             msgs = await self.chitchat_handler.execute(dialogue_state)
             return msgs
