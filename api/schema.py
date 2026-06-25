@@ -53,3 +53,14 @@ class ChatHistoryResponse(BaseModel):
 
 class ClearDialogueStatesResponse(BaseModel):
     deleted_count: int
+
+
+# ── POST /api/tts ─────────────────────────────────────────────────────────────
+
+class TTSRequest(BaseModel):
+    text: str
+    voice: str = "Chloe"
+
+
+class TTSResponse(BaseModel):
+    audio_base64: str

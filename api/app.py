@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from api.routers.chat_router import chat_router
+from api.routers.tts_router import tts_router
 from config.app_config import settings
 from engine.engine_builder import engine_builder
 from infrastructure.logging_config import setup_logging
@@ -33,3 +34,4 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 app.include_router(chat_router)
+app.include_router(tts_router)
