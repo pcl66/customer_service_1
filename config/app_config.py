@@ -18,6 +18,11 @@ class Setting(BaseSettings):
     APP_HOST: str = "127.0.0.1"
     APP_PORT: int = 18082
 
+    # MIMO 配置
+    MIMO_API_KEY: str
+    MIMO_BASE_URL: str
+    MIMO_MODEL: str
+
     # 日志配置
     LOG_LEVEL: str = "INFO"
     LOG_DIR: str = "logs"
