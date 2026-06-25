@@ -202,7 +202,7 @@ class DialogueEngine:
     ) -> list[BotMessage]:
         # 1. 预测 得到 commands
         turn_plan: TurnPlan = await self.planner.predict_commands(dialogue_state, flow_list, KNOWLEDGE_INTENTS)
-        logger.info("预测的 commands: %s", turn_plan.model_dump())
+        logger.info("预测的 commands: %s", turn_plan)
 
         # 2. 校验 commands
         verify_result =self.plan_validator.validate(dialogue_state, turn_plan, flow_list, KNOWLEDGE_INTENTS)

@@ -56,14 +56,12 @@ def _get_order_number(state: DialogueState) -> str:
 async def _fetch_order(order_number: str) -> dict[str, Any]:
     url = f"{settings.COMMERCE_API_BASE_URL}/orders/{order_number}"
     response = await http_client.get(url)
-    response.raise_for_status()
     return response.json().get("data", {})
 
 
 async def _fetch_logistics(order_number: str) -> dict[str, Any]:
     url = f"{settings.COMMERCE_API_BASE_URL}/orders/{order_number}/logistics"
     response = await http_client.get(url)
-    response.raise_for_status()
     return response.json().get("data", {})
 
 

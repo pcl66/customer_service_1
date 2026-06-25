@@ -182,7 +182,7 @@ flows:
 
       - id: announce_started
         type: action
-        action: action_response
+        action: action_response 
         args:
           mode: static
           text: "好的，我们先处理{{ context.started_flow_name }}。"

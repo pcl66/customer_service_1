@@ -47,3 +47,9 @@ class HistoryMessage(BaseModel):
 class ChatHistoryResponse(BaseModel):
     sender_id: str
     messages: list[HistoryMessage]
+
+
+# ── DELETE /api/chat/states ───────────────────────────────────────────────────
+
+class ClearDialogueStatesResponse(BaseModel):
+    deleted_count: int

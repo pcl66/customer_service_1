@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from api.dependencies import get_dialogue_service
-from api.schema import BotMessage, ChatHistoryResponse, ChatRequest, ChatResponse, HistoryMessage
+from api.schema import BotMessage, ChatHistoryResponse, ChatRequest, ChatResponse, ClearDialogueStatesResponse, HistoryMessage
 from domain.messages import MessageObject, MessageType, ProcessResult, UserMessage
 from api.schema import MessageObject as MessageObjectApi
 from service.dialogue_service import DialogueService
@@ -118,3 +118,11 @@ async def chat_history(
         sender_id=sender_id,
         messages=messages
     )
+
+
+@chat_router.delete("/api/chat/states")
+async def clear_dialogue_states(
+    dialogue_service: Annotated[DialogueService, Depends(get_dialogue_service)],
+) -> ClearDialogueStatesResponse:
+    deleted_count = await dialogue_service.clear_all_states()
+    return ClearDialogueStatesResponse(deleted_count=deleted_count)

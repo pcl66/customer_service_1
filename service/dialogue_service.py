@@ -38,3 +38,6 @@ class DialogueService:
         # 1. dialogue_state_repository 根据 sender_id 获取历史消息
         dialogue_state: DialogueState = await self.dialogue_state_repository.load_state(sender_id)
         return dialogue_state
+
+    async def clear_all_states(self) -> int:
+        return await self.dialogue_state_repository.clear_all()

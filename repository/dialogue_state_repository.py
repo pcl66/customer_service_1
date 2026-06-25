@@ -1,5 +1,5 @@
 import asyncio
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
 from domain.messages import UserMessage
@@ -29,6 +29,10 @@ class DialogueStateRepository:
             state_json=dialogue_state.model_dump_json(),
         )
         await self.session.merge(model)
+
+    async def clear_all(self) -> int:
+        result = await self.session.execute(delete(DialogueStateModel))
+        return result.rowcount or 0
 
 
 async def test_load():
